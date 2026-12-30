@@ -552,3 +552,11 @@ footer.site::before{display:none!important;content:none!important}
 @media (max-width:900px){
  .hero-visual>img{width:min(64%,270px)!important;clip-path:ellipse(76% 50% at 50% 32%)}
 }
+
+/* faixa pos-hero minimalista branca */
+.trust-band{background:#fff!important;border-block:1px solid #eef2f8!important;padding:26px 0!important;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)!important}
+.trust-seq{gap:72px!important;padding-right:72px!important}
+.trust-seq span{font-weight:400!important;color:#8a97a8!important;font-size:17px!important;letter-spacing:.01em;transition:transform .35s cubic-bezier(.2,.7,.2,1),color .35s}
+.trust-seq span:hover{transform:scale(1.08);color:var(--navy)!important}
+.trust-seq svg{color:#b7c3d4!important;width:16px;height:16px}
+.trust-seq span:hover svg{color:var(--blue)!important}
