@@ -576,3 +576,14 @@ footer.site::before{display:none!important;content:none!important}
 }
 
 .mc-credit img{width:32px!important;height:32px!important;filter:saturate(1.25)!important}
+
+/* mulher clip circle Photoshop, sem animacao */
+.hero-visual>img{animation:none!important;filter:none!important}
+@media (min-width:901px){
+ .hero-visual{aspect-ratio:1!important}
+ .hero-blob{inset:0!important;height:auto!important}
+ .hero-visual>img{position:absolute!important;inset:0!important;width:100%!important;max-width:100%!important;height:100%!important;margin:0!important;object-fit:contain!important;object-position:50% 100%!important;clip-path:circle(50% at 50% 50%)!important}
+}
+@media (max-width:900px){
+ .hero-visual>img{width:min(340px,86vw)!important;aspect-ratio:1!important;height:auto!important;object-fit:contain!important;object-position:50% 100%!important;clip-path:circle(50% at 50% 50%)!important}
+}
