@@ -1,0 +1,1 @@
+{"$schema":"node_modules/wrangler/config-schema.json","assets":{"directory":"./dist","html_handling":"auto-trailing-slash","not_found_handling":"none"},"compatibility_date":"2026-12-30","name":"adienergy","workers_dev":true}
