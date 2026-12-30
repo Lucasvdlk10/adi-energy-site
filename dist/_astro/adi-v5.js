@@ -1,0 +1,211 @@
+/* ADI&Energy v3 — menu, reveal, contadores, gráfico e formulário progressivo LeadsHub */
+(function(){
+'use strict';
+var $=function(s,b){return (b||document).querySelector(s)};
+var $$=function(s,b){return Array.prototype.slice.call((b||document).querySelectorAll(s))};
+var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* menu mobile */
+var toggle=$('#toggle');
+function setMenu(open){
+  document.body.classList.toggle('open',open);
+  if(toggle){toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Fechar navegação':'Abrir navegação');}
+}
+if(toggle){
+  toggle.addEventListener('click',function(){setMenu(!document.body.classList.contains('open'));});
+  $$('nav a').forEach(function(a){a.addEventListener('click',function(){setMenu(false);});});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')setMenu(false);});
+  matchMedia('(max-width:1050px)').addEventListener('change',function(){setMenu(false);});
+}
+addEventListener('scroll',function(){var h=$('header');if(h)h.classList.toggle('down',scrollY>6);},{passive:true});
+
+/* reveal + gráfico + contadores */
+function animateCount(el){
+  var target=parseFloat(el.getAttribute('data-count')),suffix=el.getAttribute('data-suffix')||'',prefix=el.getAttribute('data-prefix')||'';
+  if(reduced){el.textContent=prefix+target+suffix;return;}
+  var t0=null,dur=1500;
+  function tick(t){
+    if(!t0)t0=t;var p=Math.min((t-t0)/dur,1),e=1-Math.pow(1-p,3);
+    el.textContent=prefix+Math.round(target*e)+suffix;
+    if(p<1)requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+var io=('IntersectionObserver' in window)?new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(!en.isIntersecting)return;
+    en.target.classList.add('in');
+    $$('[data-count]',en.target).forEach(animateCount);
+    if(en.target.hasAttribute('data-count'))animateCount(en.target);
+    io.unobserve(en.target);
+  });
+},{threshold:0,rootMargin:'0px 0px -40px'}):null;
+$$('.rv,.hero-card.chart,.stat').forEach(function(el){
+  if(io&&!reduced)io.observe(el);
+  else{el.classList.add('in');$$('[data-count]',el).forEach(animateCount);if(el.hasAttribute('data-count'))animateCount(el);}
+});
+
+/* ===== Formulário progressivo (Typeform) -> LeadsHub =====
+   Padrão Marketing Core: POST https://leadshub.marketingcore.com.br/api/leads/ingest
+   com form_token público (o mesmo embutido nos sites da Marketing Core),
+   cada resposta enviada na hora com o mesmo lead_session_id (parcial recuperável). */
+var LEAD_ENDPOINT='https://leadshub.marketingcore.com.br/api/leads/ingest';
+var FORM_TOKEN='405d4f86eaff7a757ebfb9eba978cf66b88bd4c6';
+var ICONS={
+  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  chart:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 3 3 5-6"/>',
+  brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+  alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  tag:'<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4Z"/><circle cx="7" cy="7" r="1.5"/>'
+};
+function icon(name){return '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||'')+'</svg>';}
+var STEPS=[
+  {key:'servico',q:'Que ajuda você procura?',hint:'Escolha o serviço que mais combina com o seu momento.',type:'options',opts:[
+    ['BPO financeiro','bpo-financeiro','wallet'],['Gestão financeira','gestao-financeira','chart'],['Gestão empresarial','gestao-empresarial','brief']]},
+  {key:'dor',q:'O que mais pesa hoje?',hint:'Isso ajuda nossa equipe a preparar a conversa.',type:'options',opts:[
+    ['Contas atrasadas','contas-atrasadas','alert'],['Não sei quanto sobra','nao-sei-quanto-sobra','help'],
+    ['Falta tempo para conferir','falta-tempo','clock'],['Quero comparar preços','comparar-precos','tag']]},
+  {key:'name',q:'Como podemos chamar você?',hint:'Seu primeiro nome já basta.',type:'text',input:'text',autocomplete:'given-name',placeholder:'Seu nome'},
+  {key:'phone',q:'Qual é o seu WhatsApp?',hint:'É por ele que nossa equipe responde, sem spam.',type:'text',input:'tel',autocomplete:'tel',placeholder:'(31) 99999-9999'}
+];
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function uuid(){return (crypto.randomUUID?crypto.randomUUID():'adi-'+Date.now()+'-'+Math.random().toString(16).slice(2));}
+
+$$('form[data-adi-form]').forEach(function(form){
+  var sessionId=uuid(),data={},i=0,sent={};
+  var pageTag=form.getAttribute('data-tag')||'site';
+  function payload(stage,completed){
+    var p=new URLSearchParams(location.search);
+    var fields={
+      name:data.name||'',phone:data.phone||'',email:'',
+      servico:data.servico||'',dor:data.dor||'',
+      tag:(data.servico||pageTag),tags:[data.servico||pageTag,pageTag],
+      source:'adi-energy',origem:'adi-energy',
+      lead_session_id:sessionId,submission_id:sessionId,
+      stage:stage,etapa:stage,completed:!!completed,
+      consent:!!completed,page:location.pathname
+    };
+    return {form_name:'adi-energy-contato',source:'adi-energy',form_token:FORM_TOKEN,fields:fields,
+      page_url:location.href,
+      tracking:{utm_source:p.get('utm_source')||'',utm_medium:p.get('utm_medium')||'',utm_campaign:p.get('utm_campaign')||'',utm_term:p.get('utm_term')||'',utm_content:p.get('utm_content')||'',gclid:p.get('gclid')||'',fbclid:p.get('fbclid')||''},
+      wrdab_website:'',wrdab_elapsed_ms:String(Math.max(1000,Math.round(performance.now())))};
+  }
+  function send(stage,completed){
+    /* cada resposta vai na hora, mesmo lead_session_id: parcial recuperável */
+    try{
+      return fetch(LEAD_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify(payload(stage,completed)),keepalive:true})
+        .then(function(r){return r.json().catch(function(){return {};}).then(function(j){sent[stage]=r.ok&&j.success===true;return sent[stage];});})
+        .catch(function(){sent[stage]=false;return false;});
+    }catch(e){sent[stage]=false;return Promise.resolve(false);}
+  }
+  function render(){
+    if(i>=STEPS.length){finish();return;}
+    var st=STEPS[i],body='';
+    if(st.type==='options'){
+      body='<div class="choices">'+st.opts.map(function(o){
+        return '<button type="button" class="choice'+(data[st.key]===o[1]?' sel':'')+'" data-val="'+o[1]+'" data-label="'+esc(o[0])+'"><span class="ic">'+icon(o[2])+'</span>'+esc(o[0])+'</button>';
+      }).join('')+'</div>';
+    }else{
+      body='<input type="'+st.input+'" id="adi-in" autocomplete="'+st.autocomplete+'" placeholder="'+st.placeholder+'" value="'+esc(data[st.key]||'')+'" aria-label="'+esc(st.q)+'">';
+    }
+    form.innerHTML='<p class="q">'+esc(st.q)+'</p><p class="hint">'+esc(st.hint)+'</p>'+body+
+      '<p class="err" role="alert"></p><div class="rowbtn">'+
+      (i>0?'<button type="button" class="back">&larr; Voltar</button>':'')+
+      (st.type==='options'?'':'<button type="submit" class="btn">Avançar <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>')+
+      '</div><p class="privacy">Não envie senhas nem dados bancários. Suas respostas vão para a equipe da ADI &amp; Energy.</p>';
+    $$('.choice',form).forEach(function(b){
+      b.addEventListener('click',function(){
+        data[st.key]=b.getAttribute('data-val');data[st.key+'_label']=b.getAttribute('data-label');
+        $$('.choice',form).forEach(function(x){x.classList.remove('sel');});b.classList.add('sel');
+        send(st.key,false);
+        setTimeout(function(){i++;render();},reduced?0:260);
+      });
+    });
+    var back=$('.back',form);if(back)back.addEventListener('click',function(){i--;render();});
+    var input=$('#adi-in',form);if(input&&matchMedia('(pointer:fine)').matches)input.focus();
+  }
+  function finish(){
+    send('completed',true);
+    var first=(data.name||'').split(' ')[0];
+    var msg='Olá, equipe ADI & Energy! Sou '+(data.name||'')+'. Quero um orçamento de '+(data.servico_label||'BPO financeiro')+'. Minha situação: '+(data.dor_label||'')+'. Podemos conversar?';
+    form.innerHTML='<div class="ok-ic"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>'+
+      '<p class="q">Recebido'+(first?', '+esc(first):'')+'!</p>'+
+      '<p class="hint">Nossa equipe já tem suas respostas. Para agilizar, abra o WhatsApp com a mensagem pronta:</p>'+
+      '<div class="rowbtn"><a class="btn" href="https://wa.me/5531992281305?text='+encodeURIComponent(msg)+'">Abrir WhatsApp</a></div>'+
+      '<p class="privacy">Atendimento de segunda a sexta, em horário comercial. Timóteo • Ipatinga • Vale do Aço.</p>';
+  }
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var st=STEPS[i];if(!st||st.type==='options')return;
+    var input=$('#adi-in',form),val=(input.value||'').trim(),err=$('.err',form);
+    if(st.key==='name'&&val.length<2){err.textContent='Conte seu nome para continuarmos.';input.focus();return;}
+    if(st.key==='phone'&&val.replace(/\D/g,'').length<10){err.textContent='Informe um WhatsApp válido com DDD.';input.focus();return;}
+    data[st.key]=val;
+    send(st.key,false);
+    i++;render();
+  });
+  render();
+});
+})();
+
+/* ===== simulador interativo dos posts (arrastar = gráfico se move) ===== */
+(function(){
+'use strict';
+var fmt=function(v){return 'R$ '+Math.round(v).toLocaleString('pt-BR');};
+var num=function(v){return Math.round(v).toLocaleString('pt-BR');};
+var SIMS={
+ fluxo:{labels:['Seg','Ter','Qua','Qui','Sex','Sáb'],calc:function(v){
+   var dias=[.18,.16,.2,.18,.2,.08],saidas=[.24,.18,.26,.14,.12,.06],saldo=v.saldo,serie=[],neg=null;
+   for(var i=0;i<6;i++){saldo+=v.entradas*dias[i]-v.saidas*saidas[i];serie.push(saldo);
+     if(saldo<0&&neg===null)neg=['segunda','terça','quarta','quinta','sexta','sábado'][i];}
+   return {serie:serie,verdict:neg?{warn:true,text:'O caixa fica negativo já na '+neg+'. É esse dia que você negocia primeiro: prazo do fornecedor ou antecipação de um recebimento.'}
+     :{text:'A semana fecha com '+fmt(saldo)+' em caixa. Com essa folga, dá para programar a próxima compra sem apertar a folha.'}};}},
+ margem:{labels:['Fatura','Custos','Imposto','Frete','Comissão','Sobra'],calc:function(v){
+   var custos=v.fatura*.55,imposto=v.fatura*.09,frete=v.fatura*.04,comissao=v.fatura*.05;
+   var sobra=v.fatura*(v.margem/100),preso=v.fatura*(v.prazo/30)*.5;
+   return {serie:[v.fatura,-custos,-imposto,-frete,-comissao,sobra],gold:[5],
+     verdict:sobra<v.fatura*.08?{warn:true,text:'Sobram '+fmt(sobra)+' ('+v.margem+'%) e cerca de '+fmt(preso)+' ficam presos no prazo de recebimento. Vender mais nessas condições aumenta o aperto — ajuste margem ou prazo antes de acelerar.'}
+     :{text:'Sobram '+fmt(sobra)+' ('+v.margem+'%) por mês. Com '+v.prazo+' dias para receber, cerca de '+fmt(preso)+' ficam no caminho: é o caixa que precisa cobrir esse intervalo.'}};}},
+ tempo:{labels:['Hoje','Com BPO'],calc:function(v){
+   var mes=v.horas*4.33,livres=mes*.8;
+   return {serie:[mes,mes-livres],gold:[1],
+     verdict:{text:'São '+num(mes)+' horas por mês na rotina. Delegando conferência, agenda e conciliação, cerca de '+num(livres)+' horas voltam para você vender, atender e decidir — a aprovação continua sua.'}};}},
+ sinais:{labels:['Rotina','Atrasos','Risco'],calc:function(v){
+   var risco=Math.min(100,Math.round(v.horas*4+v.atrasos*9));
+   return {serie:[v.horas*4.33,v.atrasos,risco],gold:[2],
+     verdict:risco>=60?{warn:true,text:'Índice de risco '+risco+'/100: a rotina já depende demais de você. O primeiro passo é tirar a lista de vencimentos da sua cabeça e colocar numa agenda conferida.'}
+     :{text:'Índice de risco '+risco+'/100. A rotina ainda respira — é a melhor hora de organizar, antes que atraso vire juros e retrabalho.'}};}}
+};
+document.querySelectorAll('[data-sim]').forEach(function(box){
+  var cfg=SIMS[box.getAttribute('data-sim')];if(!cfg)return;
+  var bars=box.querySelector('.sim-bars'),labels=box.querySelector('.sim-labels'),
+      verdict=box.querySelector('.sim-verdict'),inputs=[].slice.call(box.querySelectorAll('input[type=range]'));
+  bars.innerHTML=cfg.labels.map(function(){return '<div class="sim-col"><b></b><i></i></div>';}).join('');
+  labels.innerHTML=cfg.labels.map(function(l){return '<span>'+l+'</span>';}).join('');
+  var cols=[].slice.call(bars.children);
+  function render(){
+    var v={};
+    inputs.forEach(function(inp){
+      v[inp.getAttribute('data-key')]=parseFloat(inp.value);
+      var pct=(inp.value-inp.min)/(inp.max-inp.min)*100;
+      inp.style.setProperty('--fill',pct+'%');
+      var out=box.querySelector('output[for="'+inp.id+'"]');
+      if(out)out.textContent=(inp.getAttribute('data-fmt')==='money'?fmt(inp.value):num(inp.value)+(inp.getAttribute('data-suffix')||''));
+    });
+    var r=cfg.calc(v),max=Math.max.apply(null,r.serie.map(Math.abs).concat([1]));
+    r.serie.forEach(function(val,i){
+      var col=cols[i];if(!col)return;
+      col.className='sim-col'+(val<0?' neg':'')+((r.gold||[]).indexOf(i)>-1?' gold':'');
+      col.querySelector('i').style.height=Math.max(5,Math.abs(val)/max*100)+'%';
+      col.querySelector('b').textContent=box.getAttribute('data-sim')==='tempo'||box.getAttribute('data-sim')==='sinais'?num(val):fmt(val);
+    });
+    verdict.textContent=r.verdict.text;
+    verdict.className='sim-verdict'+(r.verdict.warn?' warn':'');
+  }
+  inputs.forEach(function(inp){inp.addEventListener('input',render);});
+  render();
+});
+})();
