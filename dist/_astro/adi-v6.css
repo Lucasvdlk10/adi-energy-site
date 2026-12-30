@@ -530,3 +530,25 @@ footer.site::before{display:none!important;content:none!important}
 
 .services-wide .adi-kpis b{white-space:nowrap}
 @media (min-width:901px){.services-wide .adi-kpis b{font-size:clamp(22px,1.55vw,30px)!important}}
+
+/* depoimentos carrossel caixas mesma altura, pronto p novos */
+.t-carousel{margin-top:8px}
+.t-track{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 14px;align-items:stretch}
+.t-track::-webkit-scrollbar{display:none}
+.t-track blockquote{flex:0 0 calc(50% - 11px);scroll-snap-align:start;display:flex;flex-direction:column;margin:0}
+.t-track blockquote .who{margin-top:auto}
+.t-nav{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.t-nav button{width:44px;height:44px;border-radius:50%;border:1.5px solid #cbd8ea;background:#fff;color:var(--navy);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.t-nav button:hover:not(:disabled){border-color:var(--blue);color:var(--blue);transform:translateY(-2px)}
+.t-nav button:disabled{opacity:.35;cursor:not-allowed}
+@media (max-width:900px){.t-track blockquote{flex-basis:86%}}
+
+/* mulher: cintura para cima saindo do circulo, pernas cortadas pelo circulo */
+@media (min-width:901px){
+ .hero-visual{aspect-ratio:1/1.02}
+ .hero-blob{overflow:hidden}
+ .hero-visual>img{width:64%!important;max-width:64%!important;margin:2% auto 0!important;clip-path:ellipse(76% 50% at 50% 32%)}
+}
+@media (max-width:900px){
+ .hero-visual>img{width:min(64%,270px)!important;clip-path:ellipse(76% 50% at 50% 32%)}
+}

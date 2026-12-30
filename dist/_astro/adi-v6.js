@@ -241,3 +241,21 @@ document.querySelectorAll('[data-sim]').forEach(function(box){
   render();
 });
 })();
+
+/* carrossel depoimentos: setas ativam quando houver mais relatos */
+(function(){'use strict';
+ document.querySelectorAll('.t-carousel').forEach(function(c){
+  var track=c.querySelector('.t-track'),prev=c.querySelector('.t-prev'),next=c.querySelector('.t-next');
+  if(!track||!prev||!next)return;
+  function update(){
+   var over=track.scrollWidth>track.clientWidth+8;
+   prev.disabled=!over||track.scrollLeft<=4;
+   next.disabled=!over||track.scrollLeft>=track.scrollWidth-track.clientWidth-4;
+  }
+  function step(dir){var card=track.querySelector('blockquote');track.scrollBy({left:dir*((card?card.offsetWidth:320)+22),behavior:'smooth'});}
+  prev.addEventListener('click',function(){step(-1);});
+  next.addEventListener('click',function(){step(1);});
+  track.addEventListener('scroll',update,{passive:true});
+  addEventListener('resize',update);update();
+ });
+})();
