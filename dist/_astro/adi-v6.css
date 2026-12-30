@@ -574,3 +574,5 @@ footer.site::before{display:none!important;content:none!important}
 @media (max-width:900px){
  .hero-visual>img{clip-path:ellipse(60% 52% at 50% 48%)!important}
 }
+
+.mc-credit img{width:32px!important;height:32px!important;filter:saturate(1.25)!important}
