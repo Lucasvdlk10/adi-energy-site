@@ -21,16 +21,18 @@ addEventListener('scroll',function(){var h=$('header');if(h)h.classList.toggle('
 
 /* reveal + gráfico + contadores */
 function animateCount(el){
-  var target=parseFloat(el.getAttribute('data-count')),suffix=el.getAttribute('data-suffix')||'',prefix=el.getAttribute('data-prefix')||'';
-  if(reduced){el.textContent=prefix+target+suffix;return;}
-  var t0=null,dur=1500;
+  var target=parseFloat(el.getAttribute('data-count')),suffix=el.getAttribute('data-suffix')||'',prefix=el.getAttribute('data-prefix')||'',dec=parseInt(el.getAttribute('data-decimals')||'0',10);
+  function fmt(v){return prefix+v.toFixed(dec).replace('.',',')+suffix;}
+  if(reduced){el.textContent=fmt(target);return;}
+  var t0=null,dur=1800;
   function tick(t){
     if(!t0)t0=t;var p=Math.min((t-t0)/dur,1),e=1-Math.pow(1-p,3);
-    el.textContent=prefix+Math.round(target*e)+suffix;
+    el.textContent=fmt(target*e);
     if(p<1)requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 }
+if(!reduced)$$('.stat [data-count]').forEach(function(el){var dec=parseInt(el.getAttribute('data-decimals')||'0',10);el.textContent=(el.getAttribute('data-prefix')||'')+(0).toFixed(dec).replace('.',',')+(el.getAttribute('data-suffix')||'');});
 var io=('IntersectionObserver' in window)?new IntersectionObserver(function(entries){
   entries.forEach(function(en){
     if(!en.isIntersecting)return;

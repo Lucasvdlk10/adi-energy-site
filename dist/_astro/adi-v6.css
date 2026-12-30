@@ -490,3 +490,23 @@ footer.site::before{display:none!important;content:none!important}
  .hero-blob{width:min(340px,86vw)!important;height:auto!important;aspect-ratio:1;left:50%!important;right:auto!important;top:0!important;transform:translateX(-50%)}
  .hero-visual>img{width:min(56%,240px)!important}
 }
+
+/* numeros Vale do Aco com respiro */
+.stats .wrap{gap:48px 56px!important;padding:88px 0!important}
+.stat{padding-top:28px!important}
+.stat b{margin-bottom:14px}
+.stat span{line-height:1.65!important}
+.stat cite{margin-top:16px!important}
+@media (max-width:900px){.stats .wrap{gap:40px!important;padding:64px 0!important}}
+/* Por que ADI: 6 fortes, hover viradinha mantido */
+.grid-why{grid-template-columns:repeat(3,1fr)!important;gap:22px!important}
+.grid-why .card{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+.grid-why .card:hover{transform:translateY(-8px) rotate(-1deg)}
+@media (max-width:900px){
+ .grid-why{grid-template-columns:1fr 1fr!important;gap:14px!important}
+ .grid-why .card{padding:18px!important}
+ .grid-why .card h3{font-size:17px}
+ .grid-why .card p{font-size:13.5px;line-height:1.55}
+ .grid-why .card .ic{width:42px;height:42px;margin-bottom:12px}
+}
+@media (max-width:420px){.grid-why{grid-template-columns:1fr!important}}
